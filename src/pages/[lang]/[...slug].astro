@@ -1,0 +1,29 @@
+---
+import HubLayout from '../../layouts/HubLayout.astro';
+import WorkList from '../../components/WorkList.astro';
+import { docs, children, portfolioCases, type Doc } from '../../lib/content';
+import { labels, profile } from '../../config';
+export function getStaticPaths() {
+  return docs.map(doc => ({ params: { lang: doc.lang, slug: doc.slug }, props: { doc } }));
+}
+interface Props { doc: Doc }
+const { doc } = Astro.props;
+const { lang, slug, frontmatter } = doc;
+const Content = doc.Content;
+const headings = doc.getHeadings();
+const childDocs = slug === 'portfolio' ? portfolioCases(lang) : children(lang, slug);
+const pdf = slug === 'resume' ? profile.resumePdf[lang] : '';
+---
+<HubLayout lang={lang} slug={slug} title={frontmatter.title} description={frontmatter.summary} headings={headings}>
+  <div class="eyebrow">{slug.startsWith('portfolio') ? 'CASE STUDIES' : slug === 'resume' ? 'RESUME' : 'STUDY LOG'}</div>
+  <h1>{frontmatter.title}</h1>
+  <p class="lead">{frontmatter.summary}</p>
+  {!slug.startsWith('portfolio') && frontmatter.roles?.length && <div class="tags">{frontmatter.roles.map(r => <span class="tag">{r}</span>)}</div>}
+  {slug === 'resume' && <div class="resume-actions">
+    {profile.contacts.map(c => <a class="control" href={c.href}>{c.label}</a>)}
+    {pdf && <a class="control" href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/' + pdf.replace(/^\//, '')} download>{labels[lang].download}</a>}
+    <button class="control" type="button" data-print>{labels[lang].print}</button>
+  </div>}
+  <div class="prose"><Content /></div>
+  {childDocs.length > 0 && <WorkList entries={childDocs} lang={lang} />}
+</HubLayout>

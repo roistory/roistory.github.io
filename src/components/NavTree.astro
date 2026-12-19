@@ -1,0 +1,33 @@
+---
+import NavTree from './NavTree.astro';
+import Icon from './Icon.astro';
+import { children, portfolioCases, type Doc } from '../lib/content';
+import { labels, type Lang } from '../config';
+interface Props { lang: Lang; parent?: string; current: string }
+const { lang, parent = '', current } = Astro.props;
+const entries = children(lang, parent);
+const section = (slug: string) => slug.split('/')[0];
+---
+<ul class="nav-list">
+  {!parent && <li><a class:list={['nav-link', { active: !current }]} href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/' + lang + '/'} aria-current={!current ? 'page' : undefined}><Icon name="home" />{labels[lang].home}</a></li>}
+  {entries.map((doc: Doc) => {
+    const nested = children(lang, doc.slug).length > 0;
+    const active = current === doc.slug;
+    const expanded = active || current.startsWith(doc.slug + '/') || (!current && doc.slug === 'portfolio');
+    return <li>
+      {nested ? <details open={expanded} class="nav-group">
+        <summary class:list={['nav-link', { 'ancestor': expanded }]}>
+          {!parent && <Icon name={section(doc.slug)} />}<span>{doc.frontmatter.navTitle || doc.frontmatter.title}</span><span class="chevron"><Icon name="chevron" size={15} /></span>
+        </summary>
+        <div class="nav-children">
+          <a class:list={['sub-link', { active }]} href={doc.href} aria-current={active ? 'page' : undefined}>{lang === 'ko' ? '전체 보기' : 'Overview'}</a>
+          {doc.slug === 'portfolio' ? <ul class="nav-list">{portfolioCases(lang).map(item => <li>
+            <a class:list={['sub-link', { active: current === item.slug }]} href={item.href} aria-current={current === item.slug ? 'page' : undefined}>{item.frontmatter.navTitle || item.frontmatter.title}</a>
+          </li>)}</ul> : <NavTree lang={lang} parent={doc.slug} current={current} />}
+        </div>
+      </details> : <a class:list={[parent ? 'sub-link' : 'nav-link', { active }]} href={doc.href} aria-current={active ? 'page' : undefined}>
+        {!parent && <Icon name={section(doc.slug)} />}<span>{doc.frontmatter.navTitle || doc.frontmatter.title}</span>
+      </a>}
+    </li>;
+  })}
+</ul>

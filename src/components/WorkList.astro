@@ -1,0 +1,18 @@
+---
+import type { Doc } from '../lib/content';
+import type { Lang } from '../config';
+interface Props { entries: Doc[]; lang: Lang; filter?: boolean }
+const { entries, lang, filter = false } = Astro.props;
+const roles = ['All', 'PM', 'FDE', 'QA'];
+---
+<div class="work-list" data-work-list>
+  {filter && <div class="role-filters" aria-label={lang === 'ko' ? '직무별 보기' : 'Filter by role'}>
+    {roles.map((role, i) => <button type="button" data-role={role} aria-pressed={i === 0 ? 'true' : 'false'}>{role === 'All' ? (lang === 'ko' ? '전체' : 'All') : role}</button>)}
+  </div>}
+  <div class="entry-list">
+    {entries.map((doc, i) => <a class="entry" href={doc.href} data-roles={(doc.frontmatter.roles || []).join(',')}>
+      <span class="index">{String(i + 1).padStart(2, '0')}</span>
+      <div><h3>{doc.frontmatter.title}</h3><p>{doc.frontmatter.summary}</p></div><span class="arrow" aria-hidden="true">→</span>
+    </a>)}
+  </div>
+</div>

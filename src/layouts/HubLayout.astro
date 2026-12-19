@@ -1,0 +1,51 @@
+---
+import 'pretendard/dist/web/static/pretendard.css';
+import '../styles/theme.css';
+import NavTree from '../components/NavTree.astro';
+import Icon from '../components/Icon.astro';
+import { profile, labels, type Lang } from '../config';
+import { docs, children, findDoc, url } from '../lib/content';
+interface Heading { depth: number; slug: string; text: string }
+interface Props { lang: Lang; slug?: string; title: string; description?: string; headings?: Heading[] }
+const { lang, slug = '', title, description = '', headings = [] } = Astro.props;
+const t = labels[lang];
+const other = lang === 'ko' ? 'en' : 'ko';
+const alternate = !slug || findDoc(other, slug) ? url(other, slug) : url(other);
+const searchData = docs.filter(d => d.lang === lang && !(d.slug.startsWith('portfolio/') && children(lang, d.slug).length > 0)).map(d => ({ title: d.frontmatter.title, summary: d.frontmatter.summary, href: d.href }));
+const ancestors = slug.startsWith('portfolio/') && slug.split('/').length > 2
+  ? ['portfolio', slug]
+  : slug.split('/').filter(Boolean).map((_, i, a) => a.slice(0, i + 1).join('/'));
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description || profile.headline[lang]} />
+    <title>{title} · {profile.brand}</title>
+    <link rel="alternate" hreflang={other} href={alternate} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class="mobile-bar"><a href={url(lang)}>{profile.brand}</a><button type="button" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label={t.menu}><Icon name="menu" /></button></header>
+    <button class="drawer-shade" id="drawer-shade" type="button" aria-label={t.menu} hidden></button>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href={url(lang)}>{profile.brand}</a>
+        <div class="search-wrap"><Icon name="search" size={16} /><input id="page-search" type="search" placeholder={t.search} aria-label={t.search} autocomplete="off" /></div>
+        <div id="search-results" class="search-results" aria-live="polite" hidden></div>
+        <script id="search-data" type="application/json" set:html={JSON.stringify(searchData).replace(/</g, '\\u003c')}></script>
+        <div class="nav-caption">CONTENTS</div>
+        <nav aria-label={t.menu}><NavTree lang={lang} current={slug} /></nav>
+      </aside>
+      <main class="main" id="main">
+        <div class="content-top"><div class="breadcrumbs"><a href={url(lang)}>{t.home}</a>{ancestors.map(a => <><span aria-hidden="true">/</span><a href={url(lang, a)}>{findDoc(lang, a)?.frontmatter.navTitle || findDoc(lang, a)?.frontmatter.title || a.split('/').at(-1)}</a></>)}</div>
+          <div class="language-switch" aria-label="Language"><span aria-current="true">{lang === 'ko' ? 'KR' : 'EN'}</span><i aria-hidden="true">|</i><a href={alternate} hreflang={other} lang={other}>{lang === 'ko' ? 'EN' : 'KR'}</a></div>
+        </div>
+        <article class="reading"><slot /></article>
+        <footer class="site-footer">{profile.brand} · Career Hub</footer>
+      </main>
+      <aside class="toc"><div class="toc-sticky"><div class="toc-title">{t.contents}</div><nav aria-label={t.contents}>{headings.map(h => <a class:list={[{ nested: h.depth > 2 }]} href={'#' + h.slug} data-heading={h.slug}>{h.text}</a>)}</nav></div></aside>
+    </div>
+    <script>import '../lib/client';</script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+---
+import { profile, labels, type Lang } from '../config';
+import { portfolioCases, findDoc } from '../lib/content';
+import WorkList from './WorkList.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = labels[lang];
+const portfolio = portfolioCases(lang);
+const explore = ['portfolio','resume','blog'].map(s => findDoc(lang,s)).filter(d => !!d);
+---
+<div class="eyebrow">CAREER HUB</div>
+<h1>{profile.name[lang]}</h1>
+<p class="lead">{profile.headline[lang]}</p>
+{profile.contacts.length > 0 && <div class="contacts">{profile.contacts.map(c => <a class="control" href={c.href}>{c.label}</a>)}</div>}
+<h2 id="overview">{lang === 'ko' ? '소개' : 'Overview'}</h2>
+<p>{t.homeIntro}</p>
+<div class="capabilities"><span class="tag">Hardware</span><span class="tag">Protocol</span><span class="tag">Software & Coordination</span></div>
+<h2 id="selected-work">{t.selected}</h2>
+<WorkList entries={portfolio} lang={lang} />
+<h2 id="explore">{t.explore}</h2>
+<WorkList entries={explore} lang={lang} />
