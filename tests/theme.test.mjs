@@ -31,8 +31,8 @@ test('portfolio is listed without role filters', () => {
   for (const lang of ['ko', 'en']) for (const page of ['', 'portfolio']) {
     const html = readFileSync(join('dist', lang, page, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /class="role-filters"/);
-    assert.ok(html.includes('/portfolio/pm/multilingual/'));
-    assert.ok(html.includes('/portfolio/fde/diagnostic-validation/'));
+    assert.ok(html.includes('/portfolio/multilingual/'));
+    assert.ok(html.includes('/portfolio/diagnostic-validation/'));
   }
 });
 test('built pages link to existing local files and sections', () => {

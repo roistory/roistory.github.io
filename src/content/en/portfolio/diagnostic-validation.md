@@ -1,9 +1,16 @@
 ---
 title: "Diagnostic Data Configuration & Pre-Release Validation"
 summary: "Analyzed multi-OEM diagnostic specifications (UDS, CAN, DoIP, KWP2000) to build dynamic-filtering XML diagnostic databases, run quarterly pre-release HW/comm checks, and resolve an urgent overseas ADAS calibration issue remotely in 3 business days."
-order: 5
+order: 6
 roles: ["FDE","QA"]
 ---
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Remote Fix</div><div class="kpi-value">3 Bus. Days</div><div class="kpi-sub">Overseas ADAS calibration</div></div>
+  <div class="kpi-card"><div class="kpi-label">Release QA</div><div class="kpi-value">4x / Year</div><div class="kpi-sub">Quarterly HW & comm checks</div></div>
+  <div class="kpi-card"><div class="kpi-label">DB Filtering</div><div class="kpi-value">4-Stage Gate</div><div class="kpi-sub">VIN · CCF · Variant · NRC</div></div>
+  <div class="kpi-card"><div class="kpi-label">Quality Rule</div><div class="kpi-value">3x Pre-Check</div><div class="kpi-sub">Template-first XML DB</div></div>
+</div>
 
 ## 1. Context & Problem Definition
 
@@ -60,6 +67,16 @@ flowchart LR
 | `07E0: 22 XX XX` | Stop-Start Inhibition Status Bitmask | 32-bit status flags (Bit 0–31) | Breaks down individual inhibition causes (battery state, cabin HVAC demand, door status) into separate status rows |
 | `Master ECU: 22 F1 XX` | Sub-Bus Peripheral Node Identification | Valid ASCII Part Number vs. `7F 22 31` | Detects installed LIN / private-bus slave sensors and actuators dynamically |
 
+### 4-2. System-Level Analysis of DTC, Live Data Sensor, and Special Function Display Logic
+
+Even when vehicle domains (Powertrain, Chassis, Body, ADAS, Electrified) share the same UDS services, their **display gating and decoding rules** differ significantly. In practice, I analyzed and validated three core diagnostic output pillars:
+
+| Diagnostic Pillar | System-Level Display & Decoding Architecture | Practical Analysis & Validation Focus (Generalized) |
+| :--- | :--- | :--- |
+| **DTC (Trouble Codes)** | • Standard UDS `19 02` (3-Byte DTC + 1-Byte Status), extended data (`19 06` occurrence/aging), and freeze-frame snapshots (`19 04` time, odometer, voltage)<br/>• Legacy non-UDS body modules synthesize DTCs via 32-bit shift mapping on status PIDs | • Module-specific description priority over generic dictionary fallback<br/>• Engine/powertrain option gating (e.g., diesel vs. hybrid) to expose only qualified DTCs |
+| **Sensors (Live Data)** | • Separation of linear physical scaling (`y = (x × mul / div) + add`) and 32-bit bitmapped status flags<br/>• Bidirectional actuator control (`0x2F`) flags and trim-intersection filtering | • Template-first formula authoring + 3x pre-release check to prevent scaling crashes<br/>• Runtime `7F 22 31 (RequestOutOfRange)` guard to auto-hide unfitted hardware channels |
+| **Special Functions** | • 4-layer gating: VIN/Model Year + Vehicle Configuration (CCF) + ECU SW Part Number + Security Level (`0x27` / `0x29`) | • Domain precondition checks across Powertrain (DPF regen, injector coding), Chassis (air suspension leveling, ABS bleed), ADAS (camera calibration), and Security/Config |
+
 ## 5. Approach & Decision Rationale
 
 To balance accuracy and turnaround across multiple OEMs and urgent escalations, I applied three operating principles:
@@ -78,6 +95,23 @@ To balance accuracy and turnaround across multiple OEMs and urgent escalations, 
   - **XML Schema Editor & Git Version Control:** Maintained schema-compliant diagnostic databases and traceable change history across model years.
   - **Simulator + Real-Vehicle 2-Stage Validation:** Used bench simulators for rapid iteration and real vehicles for final sign-off.
   - **TeamViewer Remote Support:** Enabled live verification on the overseas dealer's vehicle with zero travel cost or delay.
+
+### 3-Business-Day Remote ADAS Calibration Resolution Timeline
+
+<div class="timeline-grid">
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 1 · Ownership & Log Analysis</div>
+    Voluntarily owned escalation during colleague's absence; decomposed OEM logs and built a local simulator bench.
+  </div>
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 2 · Flow Pruning & Vehicle Test</div>
+    Removed redundant DTC/voltage steps to optimize XML DB; validated pre-deployment on a matching-spec local vehicle.
+  </div>
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 3 · Rollout & Live Confirmation</div>
+    Deployed test build to overseas dealer and confirmed live ADAS camera calibration success via TeamViewer.
+  </div>
+</div>
 
 ## 6. Execution & Outcome
 

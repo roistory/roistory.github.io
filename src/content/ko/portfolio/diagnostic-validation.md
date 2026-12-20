@@ -1,9 +1,16 @@
 ---
 title: "진단 데이터 구성과 출시 전 검증"
 summary: "멀티 OEM 차량 진단 사양(UDS·CAN·DoIP·KWP2000)을 분석해 동적 옵션 필터링 기반의 규격 XML 진단 DB를 구성하고, 정기 릴리즈 사전 점검 및 해외 딜러 긴급 원격 기술지원(3근무일 해결)을 수행한 사례입니다."
-order: 5
+order: 6
 roles: ["FDE","QA"]
 ---
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">원격 긴급 해결</div><div class="kpi-value">3근무일</div><div class="kpi-sub">해외 딜러 ADAS 보정 완결</div></div>
+  <div class="kpi-card"><div class="kpi-label">정기 릴리즈</div><div class="kpi-value">연 4회</div><div class="kpi-sub">분기별 HW·통신 사전 점검</div></div>
+  <div class="kpi-card"><div class="kpi-label">DB 필터링</div><div class="kpi-value">4단계 게이트</div><div class="kpi-sub">VIN · CCF · Variant · NRC</div></div>
+  <div class="kpi-card"><div class="kpi-label">품질 원칙</div><div class="kpi-value">3회 교차검증</div><div class="kpi-sub">표준 템플릿 기반 DB 운영</div></div>
+</div>
 
 ## 1. 배경 및 문제 정의
 
@@ -60,6 +67,16 @@ flowchart LR
 | `07E0: 22 XX XX` | Stop-Start Inhibition Status Bitmask | 32-bit status flags (Bit 0–31) | Breaks down individual inhibition causes (battery state, cabin HVAC demand, door status) into separate status rows |
 | `Master ECU: 22 F1 XX` | Sub-Bus Peripheral Node Identification | Valid ASCII Part Number vs. `7F 22 31` | Detects installed LIN / private-bus slave sensors and actuators dynamically |
 
+### 4-2. 차량 시스템 구성별 센서 · 부가기능 · DTC 표출 로직 분석
+
+차량 시스템(파워트레인·섀시·바디·ADAS·전동화)마다 동일한 UDS 서비스를 쓰더라도 **표출 조건과 데이터 해석 방식**이 다릅니다. 실무에서는 아래 3대 진단 영역의 표출 로직을 분리해 분석·반영했습니다.
+
+| 진단 영역 | 시스템별 표출 결정 구조 | 실무 분석 및 검증 포인트 (비식별 일반화) |
+| :--- | :--- | :--- |
+| **DTC (고장코드)** | • 표준 UDS `19 02` (3B DTC + 1B Status) + 확장 데이터(`19 06` 발생횟수/에이징) + 스냅샷(`19 04` 시간·주행거리·전압)<br/>• 구형 비-UDS 바디 모듈은 특정 상태 PID의 32비트 시프트 매핑으로 DTC 합성 | • 동일 DTC라도 **모듈별 전용 설명 우선 매칭** 후 기본 사전 폴백<br/>• 엔진/하이브리드 옵션(예: 디젤 vs. 하이브리드)에 따라 허용된 적격 DTC만 필터링 표출 |
+| **센서 (Live Data)** | • 선형 물리량(`y = (x × mul / div) + add`)과 32비트 상태 비트맵(Bitmapped Flags) 분리<br/>• 양방향 강제구동(`0x2F`) 지원 여부 및 트림별 교집합 필터링 | • 환산식 오류 시 앱 크래시 방지를 위해 표준 템플릿 + 3회 사전 검증 적용<br/>• 실차 폴링 중 `7F 22 31 (RequestOutOfRange)` 수신 시 미장착 센서 자동 제외 |
+| **부가기능 (Special Functions)** | • VIN·연식 + 차량 구성 비트(CCF) + ECU SW 부품번호 + 보안 등급(Security Access / PKI) 4중 게이팅 | • 파워트레인(DPF 재생·인젝터 코딩), 섀시(에어서스펜션 차고 보정·ABS 블리딩), ADAS(전방 카메라 보정), 보안(키 등록·CCF 구성) 등 도메인별 전제조건 검증 |
+
 ## 5. 접근 방식 및 의사결정 근거
 
 반복적인 멀티 OEM 대응과 긴급 현장 지원에서 품질과 속도를 동시에 잡기 위해 세 가지 기준을 적용했습니다.
@@ -78,6 +95,23 @@ flowchart LR
   - **XML 스키마 편집기 & Git 버전 관리:** 다수 차종의 진단 DB를 규격화된 스키마로 관리하고 변경 이력을 추적하기 위해 활용
   - **시뮬레이터 + 실차 2단계 검증:** 시뮬레이터에서 빠르게 1차 정합성을 잡고, 실차에서 최종 동작을 확인해 배포 리스크 최소화
   - **TeamViewer 원격 지원:** 물리적 해외 출장 없이 해외 딜러 현장 차량의 실시간 통신과 보정 성공 여부를 직접 확인
+
+### 해외 딜러 긴급 ADAS 카메라 보정 이슈 3근무일 원격 해결 타임라인
+
+<div class="timeline-grid">
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 1 · 인수 및 로그 분해</div>
+    담당자 부재 중 긴급 이슈 자발적 인수 → OEM 통신 로그 분해 및 시뮬레이터 재현 벤치 구성
+  </div>
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 2 · 절차 최적화 및 실차 검증</div>
+    중복 DTC·전압 조회 제거로 XML DB 흐름 최적화 → 국내 유사 사양 실차 섭외 및 사전 검증 완료
+  </div>
+  <div class="timeline-step">
+    <div class="timeline-day">DAY 3 · 배포 및 원격 현장 완결</div>
+    해외 딜러 테스트 버전 배포 → TeamViewer 원격 접속으로 실차 ADAS 카메라 보정 성공 확인
+  </div>
+</div>
 
 ## 6. 실행 및 결과
 

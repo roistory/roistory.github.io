@@ -1,56 +1,68 @@
 ---
 title: "Cross-Boundary Real-Vehicle Issue Coordination"
-summary: "Prevented defect leakage during a client–team scope disagreement in real-vehicle IVI validation by separating objective field observations from ownership opinions and establishing a clear handoff trail."
-order: 3
+summary: "Prevented defect leakage and misassignment waste on multi-layer AAOS defects by investing extra effort to log unassigned evidence tickets and route them accurately via Slack, middle managers, and OEM stakeholders."
+order: 4
 roles: ["PM","QA"]
 featured: true
 ---
 
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Platform</div><div class="kpi-value">AAOS IVI</div><div class="kpi-sub">Multi-layer · 12 feature areas</div></div>
+  <div class="kpi-card"><div class="kpi-label">Bottleneck</div><div class="kpi-value">Gray Area</div><div class="kpi-sub">Time lost to misassignment</div></div>
+  <div class="kpi-card"><div class="kpi-label">Triage Pattern</div><div class="kpi-value">Unassigned</div><div class="kpi-sub">Slack · Manager · OEM check</div></div>
+  <div class="kpi-card"><div class="kpi-label">Impact</div><div class="kpi-value">Zero Leakage</div><div class="kpi-sub">Full downstream traceability</div></div>
+</div>
+
 ## 1. Context & Problem Definition
 
-While validating 12 functional domains of a next-generation automotive infotainment (IVI) platform on real test vehicles at an OEM R&D site—and serving as a Korean/English technical bridge between local OEM stakeholders and an offshore engineering team—a cross-boundary defect occurred.
+While validating 12 functional domains of a next-generation **Android Automotive OS (AAOS)** infotainment platform on real test vehicles—and bridging local OEM stakeholders with an offshore engineering team—we repeatedly encountered cross-boundary defects.
 
-Although a clear defect was observed on the test vehicle, **the OEM stakeholder and our internal team lead held differing views on whether the issue fell within our development scope or another department's responsibility**.
+Because AAOS spans multiple interacting layers (Apps, Framework, Car Services/HAL), **when overlapping features triggered a defect, it was often unclear which team or engineer owned the fix**.
 
-Leaving the issue unresolved due to ambiguous ownership risked **allowing a real defect to slip through the cracks** and resurface as a late-stage risk ahead of Start of Production (SOP).
+<div class="layer-stack">
+  <div class="layer-item"><span><strong>Layer 3 · App / System UI</strong> — Media, Home, Notifications, Settings user-facing apps</span><span class="layer-badge">Dev Team A / Partner</span></div>
+  <div class="layer-item warn"><span><strong>Layer 2 · AAOS Framework & Cross-Feature Overlap</strong> — Ambiguous boundary where multiple features collide</span><span class="layer-badge">Misassignment Zone</span></div>
+  <div class="layer-item"><span><strong>Layer 1 · Vehicle HAL / Platform / OEM Scope</strong> — Vehicle signal integration & shared platform</span><span class="layer-badge">OEM / Adjacent Teams</span></div>
+</div>
+
+Earlier attempts to guess an assignee resulted in bounced tickets and wasted hours. Meanwhile, given limited team bandwidth, our project leader naturally prioritized focusing strictly on our contracted scope.
+
+Even though these defects fell outside our formal company scope, **as QA engineers who genuinely wanted the vehicle to launch cleanly, we did not want to walk past a real bug we had already found**. I chose to invest a bit of extra personal effort to ensure every discovered issue was properly documented and handed off.
 
 ## 2. Objective
 
-- Protect clear team scope boundaries while ensuring **no observed defect is dropped** between organizations by establishing objective evidence and an explicit handoff path.
-- Minimize friction and miscommunication between the local OEM client and the offshore development team through traceable documentation.
+- Eliminate **wasted turnaround time from misassigned tickets** bouncing between teams.
+- Respect internal schedule priorities while ensuring **no observed real-vehicle defect falls through organizational cracks** by establishing objective evidence and a clear handoff path.
 
 ## 3. Role & Ownership
 
 - **Real-Vehicle Validation & KR/EN Technical Bridge Engineer**
-- Captured objective reproduction conditions and system evidence on the test vehicle, confirmed perspectives from both the client stakeholder and internal team lead, and documented the issue with a clear handoff target in Jira/Confluence.
+- Captured reproduction steps and logs, **logged unassigned Jira tickets first**, and led multi-channel ownership verification (Slack → middle manager → OEM contact) through final handoff.
 
 ## 4. Approach & Decision Rationale
 
-When ownership opinions diverged across organizations, I evaluated three ways to handle the defect:
+When facing multi-layer AAOS defects with unclear ownership, I evaluated three options:
 
 | Option | Approach | Pros | Cons / Risks | Decision |
 | :--- | :--- | :--- | :--- | :---: |
-| **Option A** | Drop the issue as "out of scope" without logging | Saves immediate effort | Client remains unaware of a real defect; high risk of late-stage leakage | Rejected |
-| **Option B** | Push directly to internal dev team without scope alignment | Fast ticket creation | Wastes engineering bandwidth on out-of-scope work and causes internal friction | Rejected |
-| **Option C (Selected)** | **Separate 'Observed Facts' from 'Scope Assessment' in the tracker and hand off explicitly to the client owner** | Prevents defect leakage, avoids blame friction, preserves full traceability | Requires extra alignment and clear written documentation | **Selected** |
-
-- **Tool & Method Rationale:**
-  - **Jira / Confluence as Single Source of Truth:** Verbal or chat discussions lose context quickly across time zones and languages; logging structured reproduction steps, expected vs. actual behavior, and logs ensured everyone worked from the same evidence.
-  - **Fact vs. Opinion Separation:** Separating *what happened* from *who owns it* kept the conversation constructive and enabled faster routing to the right owner.
+| **Option A** | Focus solely on contracted scope and skip logging external issues | Saves immediate effort | Real field defects go unreported; risks vehicle launch quality | Rejected |
+| **Option B** | Guess an engineer and assign immediately | Fast ticket creation | Misassignments cause ticket ping-pong, wasted time, and team friction | Rejected |
+| **Option C (Selected)** | **Create unassigned evidence ticket first + verify owner via Slack, middle manager, or OEM contact before handoff** | **Prevents misassignment waste & defect leakage; separates facts from scope** | Requires brief extra coordination effort | **Selected** |
 
 ## 5. Execution Process
 
-1. **Evidence Capture:** Documented exact reproduction steps, vehicle/SW state at the time of failure, and expected vs. actual behavior on the test vehicle.
-2. **Stakeholder Alignment:** Confirmed the technical scope rationale with the internal team lead and verified observation details and boundary expectations with the client stakeholder.
-3. **Structured Logging & Handoff:** Logged the issue in the tracking system with three clearly separated sections—**(1) objective field observations and evidence**, **(2) scope ownership context**, and **(3) designated follow-up owner**—and handed it off formally to the client contact.
-4. **Ongoing Visibility:** Incorporated boundary issues and team-discovered defects into a newly introduced weekly quality reporting workflow so open items stayed visible.
+1. **Evidence-First Unassigned Ticket:** Documented exact reproduction steps, vehicle/SW state, and logs in Jira while intentionally leaving **Assignee blank** to avoid premature misassignment.
+2. **Staged Ownership Triage (Slack → Middle Manager → OEM Contact):**
+   - First messaged candidate feature owners individually on Slack to verify whether the behavior belonged to their layer.
+   - If still ambiguous, checked with a middle manager—and when the issue appeared external, reached out to a trusted OEM contact to align on routing and handling.
+3. **Fact vs. Scope Separation:** Recorded *objective field observations* separately from *scope routing notes* in Jira comments, preserving clean traceability without cross-team friction.
 
 ## 6. Outcome
 
-- **Zero Defect Leakage & Full Traceability:** The defect's discovery context, reproduction evidence, scope notes, and handoff owner were permanently recorded, enabling downstream owners to track and follow up cleanly.
-- **Maintained Cross-Org Trust:** Protected the internal team from scope creep while giving the client transparent visibility into field risks.
+- **Zero Defect Leakage & Less Rework:** Preserved real defects that could otherwise have been dropped, routing them cleanly to the right owner without ticket ping-pong.
+- **Launch-Oriented Trust:** Protected engineering bandwidth from misrouted tickets while earning client trust as a proactive partner committed to a successful vehicle launch.
 
 ## 7. Retrospective & Transferability
 
-- **Key Takeaway:** When collaborating across organizations with distinct responsibilities, explicitly separating **objective field observations** from **scope ownership judgments** reduces defensive reactions and keeps defects from falling into organizational gaps.
-- **Transferability:** Acting as a calm, evidence-driven bridge between customer sites and R&D teams is directly applicable to Technical PM, FDE, and technical consulting roles.
+- **Key Takeaway:** In complex multi-layer platforms like AAOS, **separating observed facts from ownership opinions**—and using **unassigned tickets + rapid Slack/manager/OEM triage** instead of blind assignment—saves the most time across organizations.
+- **Transferability:** Stepping up in organizational gray areas with a product-launch mindset is a core strength for Technical PM, FDE, and technical consulting roles.

@@ -1,12 +1,35 @@
 ---
 title: "Designing a 387-Case Standard Test Matrix for Remote Smart Parking Assist (RSPA)"
 summary: "Structured power rails (B+/IGN1/ACC), CAN signals, prior head-unit (HU) states, and phone connectivity into 387 prioritized standard test cases (A: 77 / B: 280 / C: 30) ranked by safety, functionality, and criticality."
-order: 6
+order: 7
 roles: ["QA", "PM"]
 featured: true
 ---
 
 > *Note: Employer/client names and all real CAN IDs, signal names, message names, and HEX payloads are masked (`0x@@@`, `SIG_@@`, `MSG_@@`, `0x@@`) for public web publication.*
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Total TCs</div><div class="kpi-value">387</div><div class="kpi-sub">54 unique test purposes</div></div>
+  <div class="kpi-card"><div class="kpi-label">Risk Tiers</div><div class="kpi-value">A · B · C</div><div class="kpi-sub">Safety · Function · Criticality</div></div>
+  <div class="kpi-card"><div class="kpi-label">CAN Timing</div><div class="kpi-value">160ms × 2</div><div class="kpi-sub">Cancel output verification</div></div>
+  <div class="kpi-card"><div class="kpi-label">Power Timers</div><div class="kpi-value">4s / 3m</div><div class="kpi-sub">Screen OFF → System OFF</div></div>
+</div>
+
+<div class="metric-box">
+  <div class="metric-title">Test Case Distribution by Priority (Total: 387 TCs)</div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority A · Safety-Critical Core Scenarios</span><span>77 TCs (19.9%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-a" style="width:19.9%"></div></div>
+  </div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority B · Functional Prior-HU State Transitions</span><span>280 TCs (72.4%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-b" style="width:72.4%"></div></div>
+  </div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority C · Connectivity & Media Contention</span><span>30 TCs (7.7%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-c" style="width:7.7%"></div></div>
+  </div>
+</div>
 
 ## 1. Context & Problem Definition
 
@@ -15,6 +38,8 @@ During an automotive infotainment (AV/AVN) validation project for global export 
 Because RSPA allows remote forward/backward vehicle movement from outside the cabin, it is a safety-critical feature. The head unit (HU) must respond accurately to vehicle CAN signals—displaying exact prompts, camera views, warnings, and cancellation states—regardless of its prior state (power off, display off, clock screensavers, or active Bluetooth/phone projection playback).
 
 Ad-hoc checklists risked missing cross-domain edge cases across vehicle fault conditions (open doors/trunk, EPB engagement, steering override, steep slopes, blocked ultrasonic sensors, transmission overheating) and HU power/media states. A **reusable, risk-prioritized standard TC architecture** was required.
+
+Notably, no ready-made global test sheet existed at the start. I approached this by **reverse-analyzing the behavior of the OE (Original Equipment) unit, building a variable matrix, verifying actual behavior on the bench, and authoring global-market TCs**. Although several OE features were initially excluded for the target export region, **I anticipated future feature expansion and proactively authored a complete Full TC suite (387 cases) covering those excluded functions as well**.
 
 ## 2. Objective
 
@@ -80,6 +105,8 @@ Each test case links `Precondition → Step-by-Step Action → Quantitative Expe
 
 - **387 Reusable Standard TCs (54 Unique Purposes):** Layered into Priority A (77), B (280), and C (30), enabling fast Priority-A smoke testing under tight deadlines and full 387-case regression coverage for formal sign-off.
 - **Objective, Quantitative Quality Gates:** Eliminated subjective tester variance by specifying hardware current draw, CAN Trace timing (160ms × 2), and power-state timeouts (4s / 3m).
+
+- **Real-World Reuse After Feature Expansion:** Because I proactively built a Full TC matrix including functions initially omitted for the region, **when those features were later added after my departure, the team could reuse the existing TC suite directly without rewriting it from scratch**.
 
 ## 7. Retrospective & Transferability
 

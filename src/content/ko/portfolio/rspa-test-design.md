@@ -1,12 +1,35 @@
 ---
 title: "원격 주차 보조(RSPA) 연동 기능 387건 표준 테스트 케이스(TC) 설계"
 summary: "전원(B+/IGN1/ACC), CAN 신호, 직전 헤드유닛(HU) 상태, 커넥티비티 조건을 안전·기능·중요도 기준의 3단계 우선순위(A 77 / B 280 / C 30)로 구조화해 총 387건의 표준 TC와 정량 판정 기준을 수립한 사례입니다."
-order: 6
+order: 7
 roles: ["QA", "PM"]
 featured: true
 ---
 
 > ※ 공개 웹 게시를 위해 재직 기업명, 고객사 실명 및 실제 CAN ID·시그널명·메시지명·HEX 값은 모두 `0x@@@`, `SIG_@@`, `MSG_@@`, `0x@@` 형태로 비식별 마스킹 처리했습니다.
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">총 표준 TC</div><div class="kpi-value">387건</div><div class="kpi-sub">54개 고유 검증 목적</div></div>
+  <div class="kpi-card"><div class="kpi-label">우선순위 계층</div><div class="kpi-value">A · B · C</div><div class="kpi-sub">안전 · 기능 · 중요도 분류</div></div>
+  <div class="kpi-card"><div class="kpi-label">CAN 타이밍 기준</div><div class="kpi-value">160ms × 2</div><div class="kpi-sub">Cancel 응답 정량 검증</div></div>
+  <div class="kpi-card"><div class="kpi-label">전원 타이머</div><div class="kpi-value">4초 / 3분</div><div class="kpi-sub">화면 OFF → System OFF</div></div>
+</div>
+
+<div class="metric-box">
+  <div class="metric-title">우선순위별 테스트 케이스 분포 (총 387건 = 100%)</div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority A · 안전(Safety) 최우선 핵심 시나리오</span><span>77건 (19.9%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-a" style="width:19.9%"></div></div>
+  </div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority B · 기능(Function) 직전 HU 상태 전이 조합</span><span>280건 (72.4%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-b" style="width:72.4%"></div></div>
+  </div>
+  <div class="metric-row">
+    <div class="metric-head"><span>Priority C · 중요도(Connectivity) 미디어·폰 프로젝션 경합</span><span>30건 (7.7%)</span></div>
+    <div class="metric-track"><div class="metric-fill prio-c" style="width:7.7%"></div></div>
+  </div>
+</div>
 
 ## 1. 배경 및 문제 정의
 
@@ -15,6 +38,8 @@ featured: true
 원격 주차 보조 기능은 운전자가 차량 외부에서 전·후진을 제어하는 안전 직결 기능으로, 차량 제어기(ECU)의 CAN 신호에 따라 인포테인먼트(HU)가 **시동 ON/OFF, 전원 절전, 화면 꺼짐, 시계 화면보호기, 블루투스·폰 프로젝션 재생** 등 어떤 직전 상태에 있더라도 정확한 안내 문구·경고·해제 화면을 출력해야 합니다.
 
 그러나 초기에는 단편적인 기능 확인만으로는 다양한 차량 예외 조건(도어·트렁크 열림, EPB 체결, 핸들 조작, 경사로, 초음파 센서 가림, 변속기 과열 등)과 단말기 상태의 교차 결함을 놓칠 위험이 커, **재사용 가능하고 우선순위가 명확한 표준 TC 체계**가 필요했습니다.
+
+특히 본 프로젝트는 처음부터 완성된 글로벌 검증 시트가 주어지지 않았습니다. **기존 OE(순정) 장비의 실제 동작을 역분석(Reverse Analysis)해 변수 매트릭스를 직접 구성하고, 실제 동작을 확인한 뒤 글로벌 수출 향지에 맞춰 표준 TC를 제작**하는 방식으로 진행했습니다. 당시 향지 사양상 OE 대비 일부 기능이 제외되어 있었으나, **추후 사양 확장 시 해당 기능이 추가될 가능성이 높다고 판단해 제외 항목까지 포함한 Full TC(387건)로 선제 제작**했습니다.
 
 ## 2. 목표
 
@@ -80,6 +105,8 @@ flowchart TB
 
 - **총 387건(54개 고유 목적) 표준 TC 자산 구축:** Priority A(77건) · B(280건) · C(30건) 3계층으로 구조화해, 릴리즈 일정이 촉박할 때는 Priority A 중심의 Smoke Test로, 정식 검증 시에는 387건 전체 Full Test로 유연하게 운용할 수 있는 기준을 완성했습니다.
 - **객관적·정량적 품질 판정 기준 확립:** 단순 UI 확인을 넘어 하드웨어 전원·전류 변화, CAN Trace 송신 주기(160ms, 2회), 타이머 기반 시스템 종료(4초/3분)까지 수치로 명세화해 테스터 간 판정 편차를 제거했습니다.
+
+- **선제적 Full TC 설계의 실질적 재사용:** 당시 향지 사양에서 빠져 있던 기능까지 포함해 Full TC로 구축해 둔 덕분에, **퇴사 이후 해당 기능이 실제로 추가되었을 때 별도 재작성 없이 기존 TC를 그대로 활용할 수 있는 확장 자산**이 되었습니다.
 
 ## 7. 회고 및 확장성
 
